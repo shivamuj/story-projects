@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoryForge — Script Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #f3ead8;
+    background: radial-gradient(circle at top, #3b2a5d 0%, #171126 45%, #0b0817 100%);
+    min-height: 100vh;
+  }
+  header { text-align: center; padding: 3rem 1rem 1rem; }
+  h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); margin: 0; letter-spacing: 0.04em; }
+  h1 span { color: #ffb84d; }
+  .tagline { color: #cfc3e8; font-style: italic; margin-top: 0.5rem; }
+  main { max-width: 980px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 184, 77, 0.35);
+    border-radius: 18px;
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(6px);
+  }
+  textarea {
+    width: 100%;
+    min-height: 240px;
+    resize: vertical;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff8ea;
+    padding: 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
+  .stat { text-align: center; background: rgba(0, 0, 0, 0.3); border-radius: 14px; padding: 1rem; }
+  .stat strong { display: block; font-size: 2rem; color: #ffb84d; }
+  .stat small { color: #cfc3e8; text-transform: uppercase; letter-spacing: 0.08em; }
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 0.8rem 1.4rem;
+    margin: 0.25rem;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #241536;
+    background: linear-gradient(135deg, #ffd27a, #ff9d4d);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(255, 157, 77, 0.35); }
+  #sceneList li { margin: 0.4rem 0; }
+  #prompt { font-size: 1.25rem; line-height: 1.6; min-height: 3.5rem; }
+  footer { text-align: center; color: #9d8fc2; padding-bottom: 2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Story<span>Forge</span></h1>
+  <p class="tagline">Script Studio — shape your story, scene by scene.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Your script or story</h2>
+    <textarea id="script" placeholder="Paste your script here...&#10;&#10;SCENE 1 - A VILLAGE ROAD - MORNING&#10;INT. OLD HOUSE - DAY&#10;EXT. MARKET - EVENING"></textarea>
+    <p>
+      <button id="sampleBtn" type="button">Load a sample scene</button>
+      <button id="srtBtn" type="button">Download subtitles (.srt)</button>
+    </p>
+  </section>
+
+  <section class="card stats">
+    <div class="stat"><strong id="words">0</strong><small>Words</small></div>
+    <div class="stat"><strong id="chars">0</strong><small>Characters</small></div>
+    <div class="stat"><strong id="narration">0:00</strong><small>Narration time</small></div>
+    <div class="stat"><strong id="reading">0:00</strong><small>Reading time</small></div>
+  </section>
+
+  <section class="card">
+    <h2>Scenes detected (<span id="sceneCount">0</span>)</h2>
+    <ol id="sceneList"><li>No scenes yet. Add a heading like SCENE 1, INT. or EXT.</li></ol>
+  </section>
+
+  <section class="card">
+    <h2>Story prompt generator</h2>
+    <p id="prompt">Press the button and let a new story begin...</p>
+    <button id="promptBtn" type="button">Give me a story prompt</button>
+  </section>
+</main>
+<footer>Story, script and video projects by Shiva.</footer>
+<script>
+  const scriptBox = document.getElementById('script');
+  const sceneHeading = /^(SCENE\s+\d+.*|(INT|EXT)\..*)$/i;
+
+  function formatTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = Math.round(totalSeconds % 60);
+    return minutes + ':' + String(seconds).padStart(2, '0');
+  }
+
+  function updateStats() {
+    const text = scriptBox.value;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    document.getElementById('words').textContent = words;
+    document.getElementById('chars').textContent = text.length;
+    document.getElementById('narration').textContent = formatTime(words / 140 * 60);
+    document.getElementById('reading').textContent = formatTime(words / 200 * 60);
+
+    const scenes = text.split('\n').map(line => line.trim()).filter(line => sceneHeading.test(line));
+    document.getElementById('sceneCount').textContent = scenes.length;
+    const list = document.getElementById('sceneList');
+    list.innerHTML = '';
+    if (scenes.length === 0) {
+      list.innerHTML = '<li>No scenes yet. Add a heading like SCENE 1, INT. or EXT.</li>';
+    } else {
+      scenes.forEach(scene => {
+        const item = document.createElement('li');
+        item.textContent = scene;
+        list.appendChild(item);
+      });
+    }
+  }
+
+  function timestamp(totalSeconds) {
+    const pad = value => String(value).padStart(2, '0');
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor(totalSeconds % 3600 / 60);
+    const seconds = totalSeconds % 60;
+    return pad(hours) + ':' + pad(minutes) + ':' + pad(seconds) + ',000';
+  }
+
+  document.getElementById('srtBtn').addEventListener('click', () => {
+    const lines = scriptBox.value.split('\n').map(line => line.trim()).filter(Boolean);
+    if (lines.length === 0) { alert('Paste some lines first.'); return; }
+    const srt = lines.map((line, index) =>
+      (index + 1) + '\n' + timestamp(index * 3) + ' --> ' + timestamp(index * 3 + 3) + '\n' + line + '\n'
+    ).join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([srt], { type: 'text/plain' }));
+    link.download = 'subtitles.srt';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+
+  const heroes = ['a young storyteller', 'an old lighthouse keeper', 'a travelling musician', 'a clever schoolgirl', 'a retired train driver'];
+  const places = ['a village by a river', 'a busy night market', 'an abandoned cinema', 'a train crossing the hills', 'a small tea stall in the rain'];
+  const twists = ['finds a letter that was never delivered', 'must keep a promise made twenty years ago', 'hears a voice from an old radio', 'has one day to save a beloved place', 'meets a stranger who knows their name'];
+  const pick = items => items[Math.floor(Math.random() * items.length)];
+
+  document.getElementById('promptBtn').addEventListener('click', () => {
+    document.getElementById('prompt').textContent =
+      'In ' + pick(places) + ', ' + pick(heroes) + ' ' + pick(twists) + '.';
+  });
+
+  document.getElementById('sampleBtn').addEventListener('click', () => {
+    scriptBox.value = [
+      'SCENE 1 - A VILLAGE ROAD - MORNING',
+      'A young storyteller walks towards the river with an empty notebook.',
+      '',
+      'INT. OLD HOUSE - DAY',
+      'Inside, an old radio crackles with a familiar voice.',
+      '',
+      'EXT. MARKET - EVENING',
+      'The market glows with lamps as the story finds its ending.'
+    ].join('\n');
+    updateStats();
+  });
+
+  scriptBox.addEventListener('input', updateStats);
+  updateStats();
+</script>
+</body>
+</html>
